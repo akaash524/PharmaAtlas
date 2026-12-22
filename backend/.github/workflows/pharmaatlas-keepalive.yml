@@ -1,0 +1,33 @@
+
+name: PharmaAtlas Keep Alive
+
+on:
+  schedule:
+    - cron: "*/14 * * * *"
+
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+
+    steps:
+      - name: Send login request to Render
+        run: |
+          STATUS=$(curl -sS -o response.txt -w "%{http_code}" \
+            --connect-timeout 30 \
+            --max-time 180 \
+            -X POST "https://pharmaatlas.onrender.com/common-api/login" \
+            -H "Content-Type: application/json" \
+            -d '{"email":"keepalive-fake@example.com","password":"InvalidPassword123!"}')
+
+          echo "HTTP Status: $STATUS"
+          cat response.txt
+
+          if [ "$STATUS" != "401" ]; then
+            echo "Unexpected response from PharmaAtlas"
+            exit 1
+          fi
+
+          echo "PharmaAtlas keep-alive successful!"
